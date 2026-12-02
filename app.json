@@ -11,7 +11,7 @@
         "telegram-bot",
         "pyrogram",
         "py-tgcalls",
-        "mikku"
+        "Aaru"
     ],
     "env": {
       "API_ID": {

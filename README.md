@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://litter.catbox.moe/vofelg.jpg" width="1000" alt="Mikku Music"/>
+<img src="https://litter.catbox.moe/vofelg.jpg" width="1000" alt="Aaru Music"/>
 
-# 🎧 MIKKU MUSIC
+# 🎧 AARU MUSIC
 
 **Fast • Powerful • Premium Telegram Music Bot**
 
@@ -42,25 +42,25 @@
 
 ```bash
 sudo apt update && sudo apt install git tmux -y
-git clone https://github.com/KIRU-OP/mikku-music.git
-cd mikku-music
+git clone https://github.com/KIRU-OP/Aaru-music.git
+cd Aaru-music
 bash setup        # installs everything + creates .env
-tmux new -s mikku
+tmux new -s Aaru
 bash start        # run the bot (Detach: Ctrl+B, D)
 ```
 
 ### 🐳 Docker
 
 ```bash
-git clone https://github.com/KIRU-OP/mikku-music.git && cd mikku-music
+git clone https://github.com/KIRU-OP/Aaru-music.git && cd Aaru-music
 nano .env         # fill the required variables
-docker build -t mikku-music .
-docker run -d --name mikku --restart unless-stopped --env-file .env mikku-music
+docker build -t Aaru-music .
+docker run -d --name Aaru --restart unless-stopped --env-file .env Aaru-music
 ```
 
 ### ☁️ Heroku
 
-[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/KIRU-OP/mikku-music)
+[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/KIRU-OP/Aaru-music)
 
 ---
 

@@ -97,7 +97,7 @@ STRING5 = getenv("STRING_SESSION5")
 HEROKU_APP_NAME = getenv("HEROKU_APP_NAME")
 HEROKU_API_KEY = getenv("HEROKU_API_KEY")
 
-UPSTREAM_REPO = getenv("UPSTREAM_REPO", "https://github.com/KIRU-OP/mikku-music")
+UPSTREAM_REPO = getenv("UPSTREAM_REPO", "https://github.com/KIRU-OP/Aaru-music")
 UPSTREAM_BRANCH = getenv("UPSTREAM_BRANCH", "Master")
 GIT_TOKEN = getenv("GIT_TOKEN")  # Sirf private repo ke liye
 
