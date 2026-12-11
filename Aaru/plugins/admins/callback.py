@@ -10,6 +10,7 @@ from Aaru.misc import SUDOERS, db
 from Aaru.utils.database import (
     get_active_chats,
     get_lang,
+    get_autoplay,
     get_upvote_count,
     is_active_chat,
     is_music_playing,
@@ -351,7 +352,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 except (MessageDeleteForbidden, ChatAdminRequired):
                     pass
                 return
-            button = stream_markup(_, chat_id)
+            button = stream_markup(_, chat_id, await get_autoplay(chat_id))
             img = await get_thumb(videoid)
             run = await CallbackQuery.message.reply_photo(
                 photo=img,
@@ -565,6 +566,7 @@ async def markup_timer():
                         chat_id,
                         seconds_to_min(playing[0]["played"]),
                         playing[0]["dur"],
+                        await get_autoplay(chat_id),
                     )
                     await mystic.edit_reply_markup(
                         reply_markup=InlineKeyboardMarkup(buttons)
