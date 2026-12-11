@@ -12,7 +12,7 @@ class Anony(Client):
         """Wrap outgoing HTML text/captions in Telegram's native quote block."""
         options = dict(kwargs)
         parse_mode = options.get("parse_mode", ParseMode.HTML)
-        if parse_mode not in (None, ParseMode.HTML, "html", "HTML"):
+        if parse_mode not in (ParseMode.HTML, "html", "HTML"):
             return args, options
 
         positional = list(args)
@@ -90,9 +90,9 @@ class Anony(Client):
                 await self.send_message(
                     chat_id=config.LOGGER_ID,
                     text=(
-                        f"<u><b>» {self.mention} ʙᴏᴛ sᴛᴀʀᴛᴇᴅ :</b></u>\\n\\n"
-                        f"🆔 ɪᴅ : <code>{self.id}</code>\\n"
-                        f"📛 ɴᴀᴍᴇ : {self.name}\\n"
+                        f"<u><b>» {self.mention} ʙᴏᴛ sᴛᴀʀᴛᴇᴅ :</b></u>\n\n"
+                        f"🆔 ɪᴅ : <code>{self.id}</code>\n"
+                        f"📛 ɴᴀᴍᴇ : {self.name}\n"
                         f"🔰 ᴜsᴇʀɴᴀᴍᴇ : @{self.username}"
                     ),
                 )
