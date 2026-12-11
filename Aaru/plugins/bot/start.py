@@ -27,9 +27,12 @@ from Aaru.utils.database import (
     is_banned_user,
     is_on_off,
     blacklist_chat,
+    get_served_chats,
+    get_served_users,
 )
 from Aaru.utils.decorators.language import LanguageStart
 from Aaru.utils.formatters import get_readable_time
+from Aaru.utils.sys import bot_sys_stats
 from Aaru.utils.inline import help_pannel, private_panel, start_panel
 from config import BANNED_USERS, LOGGER_ID
 from strings import get_string
@@ -174,10 +177,24 @@ async def start_pm(client, message: Message, _):
     else:
         # Normal /start
         out = private_panel(_)
+        # Live bot and database statistics shown in the private /start message.
+        try:
+            uptime, cpu, ram, storage = await bot_sys_stats()
+            total_users = len(await get_served_users())
+            total_chats = len(await get_served_chats())
+            stats_text = (
+                f"\\n\\n📊 ᴜᴘᴛɪᴍᴇ: {uptime} • sᴛᴏʀᴀɢᴇ: {storage}\\n"
+                f"🖥 ᴄᴘᴜ: {cpu} • ʀᴀᴍ: {ram}\\n"
+                f"👥 ᴜsᴇʀs: {total_users} • 💬 ᴄʜᴀᴛs: {total_chats}"
+            )
+        except Exception as e:
+            print(f"Could not load /start system statistics: {e}")
+            stats_text = ""
+
         await send_start_media(
             message,
             config.START_IMG_URL,
-            caption=_["start_2"].format(message.from_user.mention, app.mention),
+            caption=_["start_2"].format(message.from_user.mention, app.mention) + stats_text,
             reply_markup=InlineKeyboardMarkup(out),
         )
         if await is_on_off(2):
