@@ -183,7 +183,7 @@ async def start_pm(client, message: Message, _):
             total_users = len(await get_served_users())
             total_chats = len(await get_served_chats())
             stats_text = (
-                f"\\n\\n📊 ᴜᴘᴛɪᴍᴇ: {uptime} • sᴛᴏʀᴀɢᴇ: {storage}\\n"
+                f"\n\n📊 ᴜᴘᴛɪᴍᴇ: {uptime} • sᴛᴏʀᴀɢᴇ: {storage}\n"
                 f"🖥 ᴄᴘᴜ: {cpu} • ʀᴀᴍ: {ram}\\n"
                 f"👥 ᴜsᴇʀs: {total_users} • 💬 ᴄʜᴀᴛs: {total_chats}"
             )
