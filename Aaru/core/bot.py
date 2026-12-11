@@ -7,6 +7,61 @@ from ..logging import LOGGER
 
 
 class Anony(Client):
+    @staticmethod
+    def _quote_payload(args, kwargs, index, key):
+        """Wrap outgoing HTML text/captions in Telegram's native quote block."""
+        options = dict(kwargs)
+        parse_mode = options.get("parse_mode", ParseMode.HTML)
+        if parse_mode not in (None, ParseMode.HTML, "html", "HTML"):
+            return args, options
+
+        positional = list(args)
+        if len(positional) > index:
+            value = positional[index]
+            if isinstance(value, str) and value.strip() and "<blockquote" not in value.lower():
+                positional[index] = f"<blockquote>{value}</blockquote>"
+        else:
+            value = options.get(key)
+            if isinstance(value, str) and value.strip() and "<blockquote" not in value.lower():
+                options[key] = f"<blockquote>{value}</blockquote>"
+        return tuple(positional), options
+
+    async def send_message(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 1, "text")
+        return await super().send_message(*args, **kwargs)
+
+    async def edit_message_text(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "text")
+        return await super().edit_message_text(*args, **kwargs)
+
+    async def send_photo(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().send_photo(*args, **kwargs)
+
+    async def send_video(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().send_video(*args, **kwargs)
+
+    async def send_animation(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().send_animation(*args, **kwargs)
+
+    async def send_audio(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().send_audio(*args, **kwargs)
+
+    async def send_document(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().send_document(*args, **kwargs)
+
+    async def send_voice(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().send_voice(*args, **kwargs)
+
+    async def edit_message_caption(self, *args, **kwargs):
+        args, kwargs = self._quote_payload(args, kwargs, 2, "caption")
+        return await super().edit_message_caption(*args, **kwargs)
+
     def __init__(self):
         LOGGER(__name__).info("🈵 Initializing bot client")
         super().__init__(
@@ -35,13 +90,13 @@ class Anony(Client):
                 await self.send_message(
                     chat_id=config.LOGGER_ID,
                     text=(
-                        f"<u><b>» {self.mention} ʙᴏᴛ sᴛᴀʀᴛᴇᴅ :</b></u>\n\n"
-                        f"🆔 ɪᴅ : <code>{self.id}</code>\n"
-                        f"📛 ɴᴀᴍᴇ : {self.name}\n"
+                        f"<u><b>» {self.mention} ʙᴏᴛ sᴛᴀʀᴛᴇᴅ :</b></u>\\n\\n"
+                        f"🆔 ɪᴅ : <code>{self.id}</code>\\n"
+                        f"📛 ɴᴀᴍᴇ : {self.name}\\n"
                         f"🔰 ᴜsᴇʀɴᴀᴍᴇ : @{self.username}"
                     ),
                 )
-            except (errors.PeerIdInvalid, errors.ChannelInvalid) as e:
+            except (errors.PeerIdInvalid, errors.ChannelInvalid):
                 LOGGER(__name__).error(
                     "❌ Cannot send log message. Make sure bot is added to the log group and has permission."
                 )
