@@ -373,7 +373,7 @@ class Call(PyTgCalls):
                 ):
                     try:
                         recommendation = await YouTube.autoplay(
-                            popped["vidid"], popped.get("title", "")
+                            popped["vidid"], popped.get("title", ""), chat_id=chat_id
                         )
                         if recommendation:
                             await put_queue(
