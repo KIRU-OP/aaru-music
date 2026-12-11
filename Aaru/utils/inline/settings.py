@@ -16,6 +16,9 @@ def setting_markup(_):
             InlineKeyboardButton(text=_["ST_B_4"], callback_data="VM"),
         ],
         [
+            InlineKeyboardButton(text="🎵 Auto Play", callback_data="AUTOPLAYSETTINGS"),
+        ],
+        [
             InlineKeyboardButton(text=_["CLOSE_BUTTON"], callback_data="close"),
         ],
     ]
@@ -110,3 +113,16 @@ def playmode_users_markup(
         ],
     ]
     return buttons
+
+
+def autoplay_markup(enabled: bool):
+    status = "ON" if enabled else "OFF"
+    action = "Disable" if enabled else "Enable"
+    return [
+        [InlineKeyboardButton(text=f"🎵 Auto Play: {status}", callback_data="AUTOPLAYTOGGLE")],
+        [InlineKeyboardButton(text=action, callback_data="AUTOPLAYTOGGLE")],
+        [
+            InlineKeyboardButton(text="Back", callback_data="settings_helper"),
+            InlineKeyboardButton(text="Close", callback_data="close"),
+        ],
+    ]
