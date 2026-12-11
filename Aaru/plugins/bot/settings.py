@@ -11,6 +11,9 @@ from pyrogram.types import (
 from Aaru import app
 from Aaru.utils.database import (
     add_nonadmin_chat,
+    autoplay_off,
+    autoplay_on,
+    get_autoplay,
     get_authuser,
     get_authuser_names,
     get_playmode,
@@ -29,6 +32,7 @@ from Aaru.utils.decorators.admins import ActualAdminCB
 from Aaru.utils.decorators.language import language, languageCB
 from Aaru.utils.inline.settings import (
     auth_users_markup,
+    autoplay_markup,
     playmode_users_markup,
     setting_markup,
     vote_mode_markup,
@@ -364,3 +368,29 @@ async def vote_change(client, CallbackQuery: CallbackQuery, _):
 
     await safe_edit_message_reply_markup(CallbackQuery, InlineKeyboardMarkup(buttons))
 
+
+
+@app.on_callback_query(filters.regex("AUTOPLAYSETTINGS") & ~BANNED_USERS)
+@ActualAdminCB
+async def autoplay_settings_callback(client, CallbackQuery: CallbackQuery, _):
+    enabled = await get_autoplay(CallbackQuery.message.chat.id)
+    await safe_callback_answer(CallbackQuery, "Auto Play settings")
+    await safe_edit_message_reply_markup(
+        CallbackQuery, InlineKeyboardMarkup(autoplay_markup(enabled))
+    )
+
+
+@app.on_callback_query(filters.regex("AUTOPLAYTOGGLE") & ~BANNED_USERS)
+@ActualAdminCB
+async def autoplay_toggle_callback(client, CallbackQuery: CallbackQuery, _):
+    chat_id = CallbackQuery.message.chat.id
+    if await get_autoplay(chat_id):
+        await autoplay_off(chat_id)
+        enabled = False
+    else:
+        await autoplay_on(chat_id)
+        enabled = True
+    await safe_callback_answer(CallbackQuery, f"Auto Play {'enabled' if enabled else 'disabled'}")
+    await safe_edit_message_reply_markup(
+        CallbackQuery, InlineKeyboardMarkup(autoplay_markup(enabled))
+    )
