@@ -252,7 +252,8 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 popped = check.pop(0)
                 if popped:
                     rem = popped["file"]
-                    autoclean.remove(rem)
+                    if rem in autoclean:
+                        autoclean.remove(rem)
                 if not check and popped and await get_autoplay(chat_id):
                     video_id = str(popped.get("vidid") or "")
                     if (
