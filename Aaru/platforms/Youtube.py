@@ -526,8 +526,9 @@ class YouTubeAPI:
         # Keep a short per-group history so Auto Play rotates artists and tracks.
         if not hasattr(self, "_autoplay_history"):
             self._autoplay_history = {}
-        history = self._autoplay_history.setdefault(chat_id, {"ids": [], "artists": []})
-        recent_ids = set(history["ids"][-20:])
+        history = self._autoplay_history.setdefault(chat_id, {"ids": [], "titles": [], "artists": []})
+        recent_ids = {str(item).strip() for item in history["ids"][-30:]}
+        recent_titles = {" ".join(str(item).casefold().split()) for item in history["titles"][-20:]}
         recent_artists = {artist.casefold() for artist in history["artists"][-3:]}
 
         async def resolve_esse_candidate(recommendation: dict):
@@ -581,8 +582,10 @@ class YouTubeAPI:
         if not selected:
             selected = await legacy_autoplay()
         if selected:
-            history["ids"].append(selected["vidid"])
-            history["ids"] = history["ids"][-20:]
+            history["ids"].append(str(selected["vidid"]).strip())
+            history["ids"] = history["ids"][-30:]
+            history["titles"].append(" ".join(selected["title"].casefold().split()))
+            history["titles"] = history["titles"][-20:]
             artist = selected.get("autoplay_artist")
             if artist:
                 history["artists"].append(artist)
@@ -616,14 +619,17 @@ class YouTubeAPI:
                 ) = await self.details(candidate_id, videoid=True)
             except Exception:
                 continue
-            if not is_playable_autoplay_metadata(
-                resolved_title,
-                resolved_videoid,
-                duration_sec,
-                thumbnail,
-                videoid,
-                DURATION_LIMIT,
-                max_duration,
+            if (
+                not is_playable_autoplay_metadata(
+                    resolved_title,
+                    resolved_videoid,
+                    duration_sec,
+                    thumbnail,
+                    videoid,
+                    DURATION_LIMIT,
+                    max_duration,
+                )
+                or str(resolved_videoid).strip() in exclude_ids
             ):
                 continue
             return {
