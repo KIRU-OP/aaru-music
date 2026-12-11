@@ -26,6 +26,7 @@ from Aaru.utils.formatters import time_to_seconds
 from Aaru.utils.url_guard import is_safe_media_url
 from Aaru.security import build_subprocess_env
 from Aaru.utils.stream.source_status import set_youtube_source_status
+from Aaru.utils.played_db import add_played, is_played
 from Aaru.utils.esse_autoplay import (
     is_playable_autoplay_metadata,
     select_or_fallback,
@@ -523,28 +524,55 @@ class YouTubeAPI:
         max_duration: Union[int, None] = None,
         chat_id: Union[int, None] = None,
     ) -> Union[dict, None]:
-        # Keep a short per-group history so Auto Play rotates artists and tracks.
+        # Remember the seed so alternate uploads of the current song are rejected.
+        if chat_id is not None:
+            try:
+                await add_played(chat_id, videoid, title)
+            except Exception as err:
+                logger.warning("Auto Play history save failed for %s: %s", chat_id, err)
+
         if not hasattr(self, "_autoplay_history"):
             self._autoplay_history = {}
-        history = self._autoplay_history.setdefault(chat_id, {"ids": [], "titles": [], "artists": []})
-        recent_ids = {str(item).strip() for item in history["ids"][-30:]}
-        recent_titles = {" ".join(str(item).casefold().split()) for item in history["titles"][-20:]}
+        history = self._autoplay_history.setdefault(chat_id, {"artists": []})
         recent_artists = {artist.casefold() for artist in history["artists"][-3:]}
 
-        async def resolve_esse_candidate(recommendation: dict):
-            artist = recommendation.get("artist", "").strip()
+        async def resolve_candidates(candidates):
+            for candidate in candidates or []:
+                if not isinstance(candidate, dict):
+                    continue
+                track = await self._resolve_autoplay_candidates(
+                    [candidate], videoid, max_duration
+                )
+                if not track:
+                    continue
+                if chat_id is not None:
+                    try:
+                        if await is_played(
+                            chat_id,
+                            track["vidid"],
+                            track["title"],
+                            track.get("duration_sec") or track.get("duration_min"),
+                        ):
+                            continue
+                    except Exception as err:
+                        logger.warning("Auto Play history check failed for %s: %s", chat_id, err)
+                return track
+            return None
+
+        async def resolve_esse_candidate(recommendation):
+            artist = str(recommendation.get("artist") or "").strip()
             if artist and artist.casefold() in recent_artists:
                 return None
-            query = f"{recommendation['title']} {artist}".strip()
+            query = f"{recommendation.get('title', '')} {artist}".strip()
+            if not query:
+                return None
             try:
                 search = VideosSearch(query, limit=12)
                 candidates = (await search.next()).get("result", [])
             except Exception:
                 return None
-            track = await self._resolve_autoplay_candidates(
-                candidates, videoid, max_duration, exclude_ids=recent_ids
-            )
-            if track:
+            track = await resolve_candidates(candidates)
+            if track and artist:
                 track["autoplay_artist"] = artist
             return track
 
@@ -554,26 +582,24 @@ class YouTubeAPI:
                 try:
                     candidates = await Recommendations.get(videoid, timeout=5) or []
                 except Exception as err:
-                    logger.warning(
-                        "Autoplay recommendations failed for %s: %s", videoid, err
-                    )
+                    logger.warning("Autoplay recommendations failed for %s: %s", videoid, err)
             if not candidates:
                 query = self._clean_autoplay_query(title)
                 if not query:
                     return None
                 try:
-                    search = VideosSearch(query, limit=12)
+                    search = VideosSearch(query, limit=20)
                     candidates = (await search.next()).get("result", [])
                 except Exception as err:
-                    logger.warning(
-                        "Autoplay fallback search failed for %s: %s", query, err
-                    )
+                    logger.warning("Autoplay fallback search failed for %s: %s", query, err)
                     return None
-            return await self._resolve_autoplay_candidates(
-                candidates, videoid, max_duration, exclude_ids=recent_ids
-            )
+            return await resolve_candidates(candidates)
 
-        recommendations = await get_recommendations(title)
+        try:
+            recommendations = await get_recommendations(title)
+        except Exception as err:
+            logger.warning("Auto Play recommendation lookup failed: %s", err)
+            recommendations = []
         selected = None
         for item in recommendations or []:
             selected = await resolve_esse_candidate(item)
@@ -581,15 +607,22 @@ class YouTubeAPI:
                 break
         if not selected:
             selected = await legacy_autoplay()
+
         if selected:
-            history["ids"].append(str(selected["vidid"]).strip())
-            history["ids"] = history["ids"][-30:]
-            history["titles"].append(" ".join(selected["title"].casefold().split()))
-            history["titles"] = history["titles"][-20:]
             artist = selected.get("autoplay_artist")
             if artist:
                 history["artists"].append(artist)
                 history["artists"] = history["artists"][-3:]
+            if chat_id is not None:
+                try:
+                    await add_played(
+                        chat_id,
+                        selected["vidid"],
+                        selected["title"],
+                        selected.get("duration_sec") or selected.get("duration_min"),
+                    )
+                except Exception as err:
+                    logger.warning("Auto Play selected-track history save failed: %s", err)
         return selected
 
     async def _resolve_autoplay_candidates(
@@ -597,17 +630,15 @@ class YouTubeAPI:
         candidates: list,
         videoid: str,
         max_duration: Union[int, None] = None,
-        exclude_ids: Union[set, None] = None,
     ) -> Union[dict, None]:
-        exclude_ids = exclude_ids or set()
         for candidate in candidates:
             if not isinstance(candidate, dict):
                 continue
             formatted = self._format_autoplay_candidate(candidate, videoid, max_duration)
-            if formatted and formatted["vidid"] not in exclude_ids:
+            if formatted:
                 return formatted
             candidate_id = candidate.get("id")
-            if not candidate_id or candidate_id == videoid or candidate_id in exclude_ids:
+            if not candidate_id or candidate_id == videoid:
                 continue
             try:
                 (
@@ -619,17 +650,14 @@ class YouTubeAPI:
                 ) = await self.details(candidate_id, videoid=True)
             except Exception:
                 continue
-            if (
-                not is_playable_autoplay_metadata(
-                    resolved_title,
-                    resolved_videoid,
-                    duration_sec,
-                    thumbnail,
-                    videoid,
-                    DURATION_LIMIT,
-                    max_duration,
-                )
-                or str(resolved_videoid).strip() in exclude_ids
+            if not is_playable_autoplay_metadata(
+                resolved_title,
+                resolved_videoid,
+                duration_sec,
+                thumbnail,
+                videoid,
+                DURATION_LIMIT,
+                max_duration,
             ):
                 continue
             return {
