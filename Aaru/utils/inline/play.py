@@ -66,6 +66,18 @@ def stream_markup_timer(_, chat_id, played, dur):
             InlineKeyboardButton(text="🎵 Auto Play", callback_data="AUTOPLAYPLAYER"),
         ],
         [
+            InlineKeyboardButton(
+                text="⏭ Auto Skip",
+                callback_data=f"ADMIN Skip|{chat_id}",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                text="⏭ Auto Skip",
+                callback_data=f"ADMIN Skip|{chat_id}",
+            ),
+        ],
+        [
             InlineKeyboardButton(text=_["CLOSE_BUTTON"], callback_data="close"),
         ],
     ]
