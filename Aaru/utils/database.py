@@ -7,6 +7,7 @@ from Aaru.core.mongo import mongodb
 authdb = mongodb.adminauth
 authuserdb = mongodb.authuser
 autoenddb = mongodb.autoend
+autoplaydb = mongodb.autoplay
 assdb = mongodb.assistants
 blacklist_chatdb = mongodb.blacklistChat
 blockeddb = mongodb.blockedusers
@@ -700,3 +701,25 @@ async def remove_banned_user(user_id: int):
     if not is_gbanned:
         return
     return await blockeddb.delete_one({"user_id": user_id})
+
+
+# Group-wise autoplay setting
+async def get_autoplay(chat_id: int) -> bool:
+    setting = await autoplaydb.find_one({"chat_id": chat_id})
+    return bool(setting and setting.get("enabled", False))
+
+
+async def autoplay_on(chat_id: int):
+    await autoplaydb.update_one(
+        {"chat_id": chat_id},
+        {"$set": {"enabled": True}},
+        upsert=True,
+    )
+
+
+async def autoplay_off(chat_id: int):
+    await autoplaydb.update_one(
+        {"chat_id": chat_id},
+        {"$set": {"enabled": False}},
+        upsert=True,
+    )
