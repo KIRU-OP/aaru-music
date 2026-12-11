@@ -10,7 +10,6 @@ from Aaru.misc import SUDOERS, db
 from Aaru.utils.database import (
     get_active_chats,
     get_lang,
-    get_autoplay,
     get_upvote_count,
     is_active_chat,
     is_music_playing,
@@ -352,7 +351,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 except (MessageDeleteForbidden, ChatAdminRequired):
                     pass
                 return
-            button = stream_markup(_, chat_id, await get_autoplay(chat_id))
+            button = stream_markup(_, chat_id)
             img = await get_thumb(videoid)
             run = await CallbackQuery.message.reply_photo(
                 photo=img,
@@ -408,7 +407,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 except (MessageDeleteForbidden, ChatAdminRequired):
                     pass
                 return
-            button = stream_markup(_, chat_id, await get_autoplay(chat_id))
+            button = stream_markup(_, chat_id)
             img = await get_thumb(videoid)
             run = await CallbackQuery.message.reply_photo(
                 photo=img,
@@ -446,7 +445,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 except (MessageDeleteForbidden, ChatAdminRequired):
                     pass
                 return
-            button = stream_markup(_, chat_id, await get_autoplay(chat_id))
+            button = stream_markup(_, chat_id)
             run = await CallbackQuery.message.reply_photo(
                 photo=STREAM_IMG_URL,
                 caption=_["stream_2"].format(user),
@@ -483,7 +482,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                     pass
                 return
             if videoid == "telegram":
-                button = stream_markup(_, chat_id, await get_autoplay(chat_id))
+                button = stream_markup(_, chat_id)
                 run = await CallbackQuery.message.reply_photo(
                     photo=TELEGRAM_AUDIO_URL
                     if str(streamtype) == "audio"
@@ -496,7 +495,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
             elif videoid == "soundcloud":
-                button = stream_markup(_, chat_id, await get_autoplay(chat_id))
+                button = stream_markup(_, chat_id)
                 run = await CallbackQuery.message.reply_photo(
                     photo=SOUNCLOUD_IMG_URL
                     if str(streamtype) == "audio"
@@ -509,7 +508,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 db[chat_id][0]["mystic"] = run
                 db[chat_id][0]["markup"] = "tg"
             else:
-                button = stream_markup(_, chat_id, await get_autoplay(chat_id))
+                button = stream_markup(_, chat_id)
                 img = await get_thumb(videoid)
                 run = await CallbackQuery.message.reply_photo(
                     photo=img,
@@ -566,7 +565,6 @@ async def markup_timer():
                         chat_id,
                         seconds_to_min(playing[0]["played"]),
                         playing[0]["dur"],
-                        await get_autoplay(chat_id),
                     )
                     await mystic.edit_reply_markup(
                         reply_markup=InlineKeyboardMarkup(buttons)
