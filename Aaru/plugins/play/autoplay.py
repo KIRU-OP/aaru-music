@@ -36,3 +36,32 @@ async def autoplay_settings(_, message: Message):
         return await message.reply_text("🎵 Auto Play disabled for this group.")
 
     await message.reply_text("Usage: /autoplay on or /autoplay off")
+
+
+@app.on_callback_query(filters.regex(r"^AUTOPLAYPLAYER$") & ~BANNED_USERS)
+async def autoplay_player_toggle(client, callback_query):
+    if not callback_query.message or callback_query.message.chat.type == "private":
+        return await callback_query.answer("Use this button in a group.", show_alert=True)
+
+    try:
+        member = await app.get_chat_member(
+            callback_query.message.chat.id, callback_query.from_user.id
+        )
+        if member.status not in (ChatMemberStatus.OWNER, ChatMemberStatus.ADMINISTRATOR):
+            return await callback_query.answer(
+                "Only group admins can change Auto Play.", show_alert=True
+            )
+    except Exception:
+        return await callback_query.answer(
+            "I couldn't verify your admin rights.", show_alert=True
+        )
+
+    chat_id = callback_query.message.chat.id
+    if await get_autoplay(chat_id):
+        await autoplay_off(chat_id)
+        state = "OFF"
+    else:
+        await autoplay_on(chat_id)
+        state = "ON"
+
+    await callback_query.answer(f"🎵 Auto Play is now {state}.", show_alert=True)
