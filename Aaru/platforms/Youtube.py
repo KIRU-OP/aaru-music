@@ -35,17 +35,24 @@ from config import DURATION_LIMIT, YT_API_KEY, YTPROXY_URL, autoclean
 logger = LOGGER(__name__)
 
 # Worker API (kept configurable through env for production overrides)
-WORKER_FALLBACK_API_URL = os.getenv(
-    "WORKER_FALLBACK_API_URL",
-    "https://yt-api-hub-repo.shivampatel425685.workers.dev",
-).strip()
-WORKER_FALLBACK_API_KEY = os.getenv("WORKER_FALLBACK_API_KEY", "kiru-ops").strip()
+DEFAULT_WORKER_FALLBACK_API_URL = "https://sky-ytapi.ailuna11880.workers.dev"
+LEGACY_WORKER_FALLBACK_API_URL = "https://youtubenewapi.skybotsdeveloper.workers.dev"
+
+
+def _worker_api_url_from_env():
+    value = os.getenv("WORKER_FALLBACK_API_URL", DEFAULT_WORKER_FALLBACK_API_URL).strip()
+    # Existing deployment variables may still point to the old worker.
+    if value.rstrip("/") == LEGACY_WORKER_FALLBACK_API_URL:
+        return DEFAULT_WORKER_FALLBACK_API_URL
+    return value
+
+
+WORKER_FALLBACK_API_URL = _worker_api_url_from_env()
+WORKER_FALLBACK_API_KEY = os.getenv("WORKER_FALLBACK_API_KEY", "itsmesid").strip()
 YTPROXY = (YTPROXY_URL or "").strip().rstrip("/")
 YT_API_KEY = (YT_API_KEY or "").strip()
+ZEFRON_API_KEY = "ZEFRONFREE761195961225J"
 MIN_CACHED_MEDIA_BYTES = 128 * 1024
-# Download straight from YouTube on THIS server first (one IP for the link and the file, so no 403).
-# YTDLP_DIRECT=0 turns it off. YTDLP_COOKIES_FILE=/path/cookies.txt (optional) helps when YouTube asks to sign in.
-YTDLP_COOKIES_FILE = os.getenv("YTDLP_COOKIES_FILE", "cookies.txt").strip()
 DOWNLOAD_CACHE_EXTENSIONS = (".m4a", ".mp3", ".mp4", ".webm")
 # Cached songs older than this are deleted automatically (hours). 0 turns the age rule off.
 DOWNLOAD_CACHE_MAX_AGE_HOURS = max(0, int(os.getenv("DOWNLOAD_CACHE_MAX_AGE_HOURS", "12") or 0))
