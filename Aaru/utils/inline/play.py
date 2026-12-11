@@ -29,8 +29,8 @@ def track_markup(_, videoid, user_id, channel, fplay):
 def stream_markup_timer(_, chat_id, played, dur):
     played_sec = time_to_seconds(played)
     duration_sec = time_to_seconds(dur)
-    percentage = (played_sec / duration_sec) * 100
-    umm = math.floor(percentage)
+    percentage = (played_sec / duration_sec) * 100 if duration_sec > 0 else 0
+    umm = max(0, min(100, math.floor(percentage)))
     if 0 < umm <= 10:
         bar = "┅━━━━━━━━━"
     elif 10 < umm < 20:
@@ -72,6 +72,18 @@ def stream_markup_timer(_, chat_id, played, dur):
 
 def stream_markup(_, chat_id):
     buttons = [
+        [
+            InlineKeyboardButton(
+                text="🎵 Auto Play",
+                callback_data="AUTOPLAYPLAYER",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                text="🎵 Auto Play",
+                callback_data="AUTOPLAYPLAYER",
+            ),
+        ],
         [
             InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
             InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
