@@ -24,6 +24,7 @@ from Aaru.utils.database import (
     add_active_video_chat,
     get_lang,
     get_loop,
+    get_autoplay,
     group_assistant,
     is_autoend,
     music_on,
@@ -34,6 +35,7 @@ from Aaru.utils.database import (
 from Aaru.utils.exceptions import AssistantErr
 from Aaru.utils.formatters import check_duration, seconds_to_min, speed_converter
 from Aaru.utils.inline.play import stream_markup
+from Aaru.utils.stream.queue import put_queue
 from Aaru.utils.thumbnails import get_thumb
 from strings import get_string
 
@@ -361,8 +363,37 @@ class Call(PyTgCalls):
                 rem = popped["file"]
                 autoclean.remove(rem)
             if not check:
-                await _clear_(chat_id)
-                return await client.leave_call(chat_id)
+                if (
+                    popped
+                    and await get_autoplay(chat_id)
+                    and popped.get("vidid")
+                    and popped.get("vidid") not in ("telegram", "soundcloud")
+                    and not str(popped.get("vidid")).startswith(("live_", "index_"))
+                ):
+                    try:
+                        recommendation = await YouTube.autoplay(
+                            popped["vidid"], popped.get("title", "")
+                        )
+                        if recommendation:
+                            await put_queue(
+                                chat_id,
+                                popped["chat_id"],
+                                f"vid_{recommendation['vidid']}",
+                                recommendation["title"],
+                                recommendation["duration_min"],
+                                "Aaru AutoPlay",
+                                recommendation["vidid"],
+                                popped.get("user_id", 0),
+                                popped.get("streamtype", "audio"),
+                            )
+                            check = db.get(chat_id, [])
+                    except Exception as err:
+                        LOGGER(__name__).warning(
+                            "Group autoplay failed for %s: %s", chat_id, err
+                        )
+                if not check:
+                    await _clear_(chat_id)
+                    return await client.leave_call(chat_id)
         except:
             try:
                 await _clear_(chat_id)
