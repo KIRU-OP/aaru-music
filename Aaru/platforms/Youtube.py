@@ -517,6 +517,68 @@ class YouTubeAPI:
         }
         return track_details, vidid
 
+    async def _search_autoplay_candidates(self, query: str, limit: int = 20) -> list:
+        query = str(query or "").strip()
+        if not query:
+            return []
+
+        def search():
+            options = {
+                "quiet": True,
+                "no_warnings": True,
+                "skip_download": True,
+                "extract_flat": True,
+                "ignoreerrors": True,
+                "playlistend": max(1, min(int(limit), 20)),
+            }
+            with yt_dlp.YoutubeDL(options) as ydl:
+                return ydl.extract_info(
+                    f"ytsearch{options['playlistend']}:{query}",
+                    download=False,
+                ) or {}
+
+        try:
+            payload = await asyncio.to_thread(search)
+        except Exception as err:
+            logger.warning("Auto Play yt-dlp search failed: %s", err)
+            return []
+
+        candidates = []
+        for item in payload.get("entries") or []:
+            if not isinstance(item, dict):
+                continue
+            video_id = item.get("id")
+            title = item.get("title")
+            duration = item.get("duration")
+            thumbnail = item.get("thumbnail")
+            if not thumbnail:
+                thumbs = item.get("thumbnails") or []
+                thumbnail = next(
+                    (thumb.get("url") for thumb in reversed(thumbs)
+                     if isinstance(thumb, dict) and thumb.get("url")),
+                    None,
+                )
+            try:
+                seconds = int(float(duration))
+            except (TypeError, ValueError):
+                seconds = 0
+            if seconds <= 0:
+                duration_text = None
+            elif seconds >= 3600:
+                duration_text = f"{seconds // 3600}:{(seconds % 3600) // 60:02d}:{seconds % 60:02d}"
+            else:
+                duration_text = f"{seconds // 60}:{seconds % 60:02d}"
+            candidates.append({
+                "id": video_id,
+                "title": title,
+                "duration": duration_text,
+                "thumbnails": [{"url": thumbnail}] if thumbnail else [],
+                "link": item.get("url") or (
+                    f"{self.base}{video_id}" if video_id else None
+                ),
+            })
+        return candidates
+
     async def autoplay(
         self,
         videoid: str,
@@ -563,14 +625,10 @@ class YouTubeAPI:
             artist = str(recommendation.get("artist") or "").strip()
             if artist and artist.casefold() in recent_artists:
                 return None
-            query = f"{recommendation.get('title', '')} {artist}".strip()
+            query = f"{str(recommendation.get('title') or '')} {artist}".strip()
             if not query:
                 return None
-            try:
-                search = VideosSearch(query, limit=12)
-                candidates = (await search.next()).get("result", [])
-            except Exception:
-                return None
+            candidates = await self._search_autoplay_candidates(query, limit=12)
             track = await resolve_candidates(candidates)
             if track and artist:
                 track["autoplay_artist"] = artist
@@ -587,11 +645,9 @@ class YouTubeAPI:
                 query = self._clean_autoplay_query(title)
                 if not query:
                     return None
-                try:
-                    search = VideosSearch(query, limit=20)
-                    candidates = (await search.next()).get("result", [])
-                except Exception as err:
-                    logger.warning("Autoplay fallback search failed for %s: %s", query, err)
+                candidates = await self._search_autoplay_candidates(query, limit=20)
+                if not candidates:
+                    logger.warning("Autoplay fallback returned no candidates for %s", query)
                     return None
             return await resolve_candidates(candidates)
 
