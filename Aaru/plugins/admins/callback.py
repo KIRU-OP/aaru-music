@@ -3,7 +3,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup,CallbackQu
 from pyrogram import Client, filters
 from pyrogram.errors import MessageDeleteForbidden, ChatAdminRequired # ये दो एक्सेप्शन्स जिन्हें हम हैंडल करेंगे
 
-from Aaru.utils.database import get_assistant
+from Aaru.utils.database import get_assistant, get_autoplay
 from Aaru import YouTube, app
 from Aaru.core.call import Anony
 from Aaru.misc import SUDOERS, db
@@ -22,6 +22,7 @@ from Aaru.utils.decorators.language import languageCB
 from Aaru.utils.formatters import seconds_to_min
 from Aaru.utils.inline import close_markup, stream_markup, stream_markup_timer
 from Aaru.utils.thumbnails import get_thumb
+from Aaru.utils.stream.queue import put_queue
 from config import (
     BANNED_USERS,
     SOUNCLOUD_IMG_URL,
@@ -252,8 +253,38 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                 if popped:
                     rem = popped["file"]
                     autoclean.remove(rem)
+                if not check and popped and await get_autoplay(chat_id):
+                    video_id = str(popped.get("vidid") or "")
+                    if (
+                        video_id
+                        and video_id not in ("telegram", "soundcloud")
+                        and not video_id.startswith(("live_", "index_"))
+                    ):
+                        try:
+                            recommendation = await YouTube.autoplay(
+                                video_id, popped.get("title", "")
+                            )
+                            if recommendation:
+                                await put_queue(
+                                    chat_id,
+                                    popped["chat_id"],
+                                    f"vid_{recommendation['vidid']}",
+                                    recommendation["title"],
+                                    recommendation["duration_min"],
+                                    "Aaru AutoPlay",
+                                    recommendation["vidid"],
+                                    popped.get("user_id", 0),
+                                    popped.get("streamtype", "audio"),
+                                )
+                                check = db.get(chat_id, [])
+                        except Exception as err:
+                            from Aaru import LOGGER
+                            LOGGER(__name__).warning(
+                                "Manual skip autoplay failed for %s: %s",
+                                chat_id,
+                                err,
+                            )
                 if not check:
-                    # 5 सेकंड बाद डिलीट करने के लिए, परमिशन हैंडलिंग के साथ:
                     msg_edited = await CallbackQuery.edit_message_text(
                         f"⏮️ sᴛʀᴇᴀᴍ sᴋɪᴩᴩᴇᴅ └ʙʏ : {mention}"
                     )
