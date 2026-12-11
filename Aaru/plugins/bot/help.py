@@ -115,12 +115,11 @@ async def helper_cb(client, CallbackQuery, _):
         "hb4": helpers.HELP_4,
         "hb5": helpers.HELP_5,
         "hb6": helpers.HELP_6,
-        "hb7": helpers.HELP_7,
-        "hb8": helpers.HELP_8,
+        "hb7": "\\n".join(
+            [helpers.HELP_7, helpers.HELP_10, helpers.HELP_11]
+        ),
+        "hb8": "\\n".join([helpers.HELP_8, helpers.HELP_12]),
         "hb9": helpers.HELP_9,
-        "hb10": helpers.HELP_10,
-        "hb11": helpers.HELP_11,
-        "hb12": helpers.HELP_12,
     }
 
     text_to_send = help_sections.get(cb, "Help section not found.")
