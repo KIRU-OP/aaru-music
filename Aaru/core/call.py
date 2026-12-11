@@ -361,7 +361,8 @@ class Call(PyTgCalls):
                 await set_loop(chat_id, loop)
             if popped:
                 rem = popped["file"]
-                autoclean.remove(rem)
+                if rem in autoclean:
+                    autoclean.remove(rem)
             if not check:
                 if (
                     popped
