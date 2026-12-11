@@ -28,10 +28,6 @@ def private_panel(_):
             InlineKeyboardButton(text=_["S_B_5"], url=config.SUPPORT_CHAT),
         ],
         [
-            InlineKeyboardButton(text="ᴜᴘᴅᴀᴛᴇ", url=config.UPDATE_CHANNEL),
-            InlineKeyboardButton(text="ᴘᴏʟɪᴄʏ", url=config.POLICY_LINK),
-        ],
-        [
             InlineKeyboardButton(text=_["S_B_4"], callback_data="settings_back_helper"),
         ],
     ]
