@@ -54,6 +54,8 @@ YT_API_KEY = (YT_API_KEY or "").strip()
 ZEFRON_API_KEY = "ZEFRONFREE761195961225J"
 MIN_CACHED_MEDIA_BYTES = 128 * 1024
 DOWNLOAD_CACHE_EXTENSIONS = (".m4a", ".mp3", ".mp4", ".webm")
+# YTDLP_COOKIES_FILE=/path/cookies.txt (optional) helps when YouTube asks to sign in.
+YTDLP_COOKIES_FILE = os.getenv("YTDLP_COOKIES_FILE", "cookies.txt").strip()
 
 
 def int_env(name: str, default: int) -> int:
