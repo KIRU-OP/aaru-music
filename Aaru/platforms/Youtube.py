@@ -558,6 +558,8 @@ class YouTubeAPI:
                      if isinstance(thumb, dict) and thumb.get("url")),
                     None,
                 )
+            if not thumbnail and video_id:
+                thumbnail = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
             try:
                 seconds = int(float(duration))
             except (TypeError, ValueError):
