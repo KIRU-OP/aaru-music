@@ -5,32 +5,48 @@ from config import COOKIES_URL, OWNER_ID
 import asyncio
 import os
 import requests
+from urllib.parse import urlparse
 
-# ✅ This function is now top-level and importable
+
+def _download_cookies(url: str):
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    if not response.content:
+        raise ValueError("The cookies URL returned an empty file.")
+
+    cookies_dir = os.path.join(os.getcwd(), "cookies")
+    os.makedirs(cookies_dir, exist_ok=True)
+    cookies_path = os.path.join(cookies_dir, "cookies.txt")
+    with open(cookies_path, "wb") as file:
+        file.write(response.content)
+    return cookies_path
+
+
 async def set_cookies(url):
+    if not isinstance(url, str) or not url.strip():
+        return (
+            "❌ Cookies URL is not configured.\n"
+            "Set COOKIES_URL in your .env file or use /updatecookies <URL>."
+        )
+
+    url = url.strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return "❌ Invalid cookies URL. Please provide a complete http:// or https:// URL."
+
     try:
-        response = requests.get(url)
-        response.raise_for_status()
-
-        cookies_dir = os.path.join(os.getcwd(), "cookies")
-        os.makedirs(cookies_dir, exist_ok=True)
-
-        cookies_path = os.path.join(cookies_dir, "cookies.txt")
-        with open(cookies_path, "wb") as file:
-            file.write(response.content)
-
+        cookies_path = await asyncio.to_thread(_download_cookies, url)
         return f"✅ Bot cookies updated and saved to:\n<code>{cookies_path}</code>"
-
     except requests.exceptions.RequestException as e:
         return f"❌ Error downloading cookies:\n<code>{str(e)}</code>"
     except Exception as e:
-        return f"❌ Unknown error:\n<code>{str(e)}</code>"
+        return f"❌ Unable to update cookies:\n<code>{str(e)}</code>"
+
 
 @app.on_message(
     filters.command(["updatecookies", "updatecookie", "getc"]) & filters.user(OWNER_ID)
 )
 async def update_cookies(client, message: Message):
-    # Check if a URL is provided with the command
     if len(message.command) > 1:
         url = message.command[1]
         if not (
@@ -47,9 +63,9 @@ async def update_cookies(client, message: Message):
     else:
         url = COOKIES_URL
 
-    res = await set_cookies(url)
+    result = await set_cookies(url)
     await message.reply_text(
-        res,
+        result,
         reply_markup=InlineKeyboardMarkup([
             [Button("ᴄʟᴏsᴇ", callback_data="close")]
         ])
