@@ -75,6 +75,11 @@ async def autoplay_player_toggle(client, callback_query):
                         text=f"🎵 Auto Play: {state}",
                         callback_data="AUTOPLAYPLAYER",
                     )
+                elif button.callback_data == f"ADMIN Skip|{chat_id}":
+                    button = InlineKeyboardButton(
+                        text="⏭ Auto Skip" if state == "ON" else "‣‣I",
+                        callback_data=f"ADMIN Skip|{chat_id}",
+                    )
                 updated_row.append(button)
             updated_rows.append(updated_row)
         try:
