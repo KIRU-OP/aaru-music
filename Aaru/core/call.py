@@ -24,6 +24,7 @@ from Aaru.utils.database import (
     add_active_video_chat,
     get_lang,
     get_loop,
+    get_autoplay,
     group_assistant,
     is_autoend,
     music_on,
