@@ -29,6 +29,7 @@ from Aaru.utils.stream.source_status import set_youtube_source_status
 from Aaru.utils.esse_autoplay import (
     is_playable_autoplay_metadata,
     select_or_fallback,
+    get_recommendations,
 )
 from config import DURATION_LIMIT, YT_API_KEY, YTPROXY_URL, autoclean
 
@@ -520,17 +521,31 @@ class YouTubeAPI:
         videoid: str,
         title: str = "",
         max_duration: Union[int, None] = None,
+        chat_id: Union[int, None] = None,
     ) -> Union[dict, None]:
+        # Keep a short per-group history so Auto Play rotates artists and tracks.
+        if not hasattr(self, "_autoplay_history"):
+            self._autoplay_history = {}
+        history = self._autoplay_history.setdefault(chat_id, {"ids": [], "artists": []})
+        recent_ids = set(history["ids"][-20:])
+        recent_artists = {artist.casefold() for artist in history["artists"][-3:]}
+
         async def resolve_esse_candidate(recommendation: dict):
-            query = f"{recommendation['title']} {recommendation['artist']}".strip()
+            artist = recommendation.get("artist", "").strip()
+            if artist and artist.casefold() in recent_artists:
+                return None
+            query = f"{recommendation['title']} {artist}".strip()
             try:
                 search = VideosSearch(query, limit=12)
                 candidates = (await search.next()).get("result", [])
             except Exception:
                 return None
-            return await self._resolve_autoplay_candidates(
-                candidates, videoid, max_duration
+            track = await self._resolve_autoplay_candidates(
+                candidates, videoid, max_duration, exclude_ids=recent_ids
             )
+            if track:
+                track["autoplay_artist"] = artist
+            return track
 
         async def legacy_autoplay():
             candidates = []
@@ -541,7 +556,6 @@ class YouTubeAPI:
                     logger.warning(
                         "Autoplay recommendations failed for %s: %s", videoid, err
                     )
-
             if not candidates:
                 query = self._clean_autoplay_query(title)
                 if not query:
@@ -555,27 +569,42 @@ class YouTubeAPI:
                     )
                     return None
             return await self._resolve_autoplay_candidates(
-                candidates, videoid, max_duration
+                candidates, videoid, max_duration, exclude_ids=recent_ids
             )
 
-        return await select_or_fallback(
-            title, None, resolve_esse_candidate, legacy_autoplay
-        )
+        recommendations = await get_recommendations(title)
+        selected = None
+        for item in recommendations or []:
+            selected = await resolve_esse_candidate(item)
+            if selected:
+                break
+        if not selected:
+            selected = await legacy_autoplay()
+        if selected:
+            history["ids"].append(selected["vidid"])
+            history["ids"] = history["ids"][-20:]
+            artist = selected.get("autoplay_artist")
+            if artist:
+                history["artists"].append(artist)
+                history["artists"] = history["artists"][-3:]
+        return selected
 
     async def _resolve_autoplay_candidates(
         self,
         candidates: list,
         videoid: str,
         max_duration: Union[int, None] = None,
+        exclude_ids: Union[set, None] = None,
     ) -> Union[dict, None]:
+        exclude_ids = exclude_ids or set()
         for candidate in candidates:
             if not isinstance(candidate, dict):
                 continue
             formatted = self._format_autoplay_candidate(candidate, videoid, max_duration)
-            if formatted:
+            if formatted and formatted["vidid"] not in exclude_ids:
                 return formatted
             candidate_id = candidate.get("id")
-            if not candidate_id or candidate_id == videoid:
+            if not candidate_id or candidate_id == videoid or candidate_id in exclude_ids:
                 continue
             try:
                 (
