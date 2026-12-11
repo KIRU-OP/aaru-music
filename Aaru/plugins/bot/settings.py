@@ -34,7 +34,7 @@ from Aaru.utils.inline.settings import (
     vote_mode_markup,
 )
 from Aaru.utils.inline.start import private_panel
-from config import BANNED_USERS, OWNER_ID
+from config import BANNED_USERS
 
 # --- Helper function for safe callback answers ---
 async def safe_callback_answer(callback_query: CallbackQuery, text: str, show_alert: bool = False):
@@ -125,8 +125,6 @@ async def settings_back_markup(client, CallbackQuery: CallbackQuery, _):
     await safe_callback_answer(CallbackQuery, "") # Answer immediately to remove loading state
 
     if CallbackQuery.message.chat.type == ChatType.PRIVATE:
-        # Assuming OWNER_ID is always resolvable, if not, add try-except
-        await app.resolve_peer(OWNER_ID)
         buttons = private_panel(_)
         await safe_edit_message_text(
             CallbackQuery,
