@@ -13,7 +13,7 @@ numpy
 opencv-python
 pillow==11.0.0
 psutil
-py-tgcalls==2.2.0
+py-tgcalls==2.2.11
 pykeyboard
 kurigram==2.2.28
 python-dotenv
