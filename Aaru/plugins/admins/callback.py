@@ -263,7 +263,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
                     ):
                         try:
                             recommendation = await YouTube.autoplay(
-                                video_id, popped.get("title", "")
+                                video_id, popped.get("title", ""), chat_id=chat_id
                             )
                             if recommendation:
                                 await put_queue(
