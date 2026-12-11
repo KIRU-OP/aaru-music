@@ -22,9 +22,10 @@ def private_panel(_):
             InlineKeyboardButton(text=_["S_B_3"], url=f"https://t.me/{app.username}?startgroup=true"),
         ],
         [
-            # Use a public URL instead of user_id: resolving an unseen owner
-            # peer causes PEER_ID_INVALID for users who have never met the bot.
-            InlineKeyboardButton(text=_["S_B_6"], url=config.SUPPORT_CHAT),
+            InlineKeyboardButton(
+                text=_["S_B_6"],
+                url=f"tg://user?id={config.OWNER_ID}",
+            ),
             InlineKeyboardButton(text=_["S_B_5"], url=config.SUPPORT_CHAT),
         ],
         [
