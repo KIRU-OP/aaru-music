@@ -183,8 +183,8 @@ async def start_pm(client, message: Message, _):
             total_users = len(await get_served_users())
             total_chats = len(await get_served_chats())
             stats_text = (
-                f"<blockquote>📊 ᴜᴘᴛɪᴍᴇ: {uptime} • sᴛᴏʀᴀɢᴇ: {storage}\\n"
-                f"🖥 ᴄᴘᴜ: {cpu} • ʀᴀᴍ: {ram}\\n"
+                f"<blockquote>📊 ᴜᴘᴛɪᴍᴇ: {uptime} • sᴛᴏʀᴀɢᴇ: {storage}\n"
+                f"🖥 ᴄᴘᴜ: {cpu} • ʀᴀᴍ: {ram}\n"
                 f"👥 ᴜsᴇʀs: {total_users} • 💬 ᴄʜᴀᴛs: {total_chats}</blockquote>"
             )
         except Exception as e:
@@ -194,7 +194,7 @@ async def start_pm(client, message: Message, _):
         await send_start_media(
             message,
             config.START_IMG_URL,
-            caption=_["start_2"].format(message.from_user.mention, app.mention) + stats_text,
+            caption=_["start_2"].format(message.from_user.mention, app.mention) + ("\n" + stats_text if stats_text else ""),
             reply_markup=InlineKeyboardMarkup(out),
         )
         if await is_on_off(2):
