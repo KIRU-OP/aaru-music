@@ -1,6 +1,6 @@
 from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus
-from pyrogram.types import Message
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from Aaru import app
 from Aaru.utils.database import autoplay_off, autoplay_on, get_autoplay
@@ -63,5 +63,25 @@ async def autoplay_player_toggle(client, callback_query):
     else:
         await autoplay_on(chat_id)
         state = "ON"
+
+    current_markup = callback_query.message.reply_markup
+    if current_markup:
+        updated_rows = []
+        for row in current_markup.inline_keyboard:
+            updated_row = []
+            for button in row:
+                if button.callback_data == "AUTOPLAYPLAYER":
+                    button = InlineKeyboardButton(
+                        text=f"🎵 Auto Play: {state}",
+                        callback_data="AUTOPLAYPLAYER",
+                    )
+                updated_row.append(button)
+            updated_rows.append(updated_row)
+        try:
+            await callback_query.message.edit_reply_markup(
+                reply_markup=InlineKeyboardMarkup(updated_rows)
+            )
+        except Exception:
+            pass
 
     await callback_query.answer(f"🎵 Auto Play is now {state}.", show_alert=True)
