@@ -405,9 +405,7 @@ async def del_back_playlist(client, CallbackQuery:CallbackQuery, _):
             except (MessageDeleteForbidden, ChatAdminRequired):
                 pass
         elif "vid_" in queued:
-            mystic = await CallbackQuery.message.reply_text(
-                _["call_7"], disable_web_page_preview=True
-            )
+            mystic = await CallbackQuery.message.reply_text(_["call_7"])
             try:
                 file_path, direct = await YouTube.download(
                     videoid,
