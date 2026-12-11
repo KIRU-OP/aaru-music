@@ -49,12 +49,23 @@ async def update_(client, message, _):
         return await response.edit(_["server_4"])
     except InvalidGitRepositoryError:
         return await response.edit(_["server_5"])
-    to_exc = f"git fetch origin {config.UPSTREAM_BRANCH} &> /dev/null"
-    os.system(to_exc)
-    await asyncio.sleep(7)
+    branch = config.UPSTREAM_BRANCH
+    try:
+        repo.git.fetch("origin", branch)
+    except GitCommandError:
+        branch = "main"
+        try:
+            repo.git.fetch("origin", branch)
+        except GitCommandError as err:
+            return await response.edit(f"Git fetch failed for origin/{branch}: {err}")
+
+    remote_ref = f"origin/{branch}"
+    if remote_ref not in [ref.name for ref in repo.references]:
+        return await response.edit(f"Remote branch {remote_ref} was not found.")
+
     verification = ""
     REPO_ = repo.remotes.origin.url.split(".git")[0]
-    for checks in repo.iter_commits(f"HEAD..origin/{config.UPSTREAM_BRANCH}"):
+    for checks in repo.iter_commits(f"HEAD..{remote_ref}"):
         verification = str(checks.count())
     if verification == "":
         return await response.edit(_["server_6"])
@@ -63,7 +74,7 @@ async def update_(client, message, _):
         format,
         "tsnrhtdd"[(format // 10 % 10 != 1) * (format % 10 < 4) * format % 10 :: 4],
     )
-    for info in repo.iter_commits(f"HEAD..origin/{config.UPSTREAM_BRANCH}"):
+    for info in repo.iter_commits(f"HEAD..{remote_ref}"):
         updates += f"<b>➣ #{info.count()}: <a href={REPO_}/commit/{info}>{info.summary}</a> ʙʏ -> {info.author}</b>\n\t\t\t\t<b>➥ ᴄᴏᴍᴍɪᴛᴇᴅ ᴏɴ :</b> {ordinal(int(datetime.fromtimestamp(info.committed_date).strftime('%d')))} {datetime.fromtimestamp(info.committed_date).strftime('%b')}, {datetime.fromtimestamp(info.committed_date).strftime('%Y')}\n\n"
     _update_response_ = "<b>ᴀ ɴᴇᴡ ᴜᴩᴅᴀᴛᴇ ɪs ᴀᴠᴀɪʟᴀʙʟᴇ ғᴏʀ ᴛʜᴇ ʙᴏᴛ !</b>\n\n➣ ᴩᴜsʜɪɴɢ ᴜᴩᴅᴀᴛᴇs ɴᴏᴡ\n\n<b><u>ᴜᴩᴅᴀᴛᴇs:</u></b>\n\n"
     _final_updates_ = _update_response_ + updates
@@ -74,7 +85,7 @@ async def update_(client, message, _):
         )
     else:
         nrs = await response.edit(_final_updates_, disable_web_page_preview=True)
-    os.system("git stash &> /dev/null && git pull")
+    os.system(f"git stash &> /dev/null && git pull origin {branch}")
 
     try:
         served_chats = await get_active_chats()
